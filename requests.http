@@ -1,0 +1,79 @@
+@baseUrl = http://localhost:4000/api
+
+### Kiểm tra server - 200
+GET {{baseUrl}}/health
+
+### Lấy tất cả sản phẩm - 200
+GET {{baseUrl}}/products
+
+### Tìm kiếm theo tên và danh mục - 200
+GET {{baseUrl}}/products?keyword=911&category=Porsche
+
+### Lấy một sản phẩm - 200
+GET {{baseUrl}}/products/2
+
+### Thêm sản phẩm - 201
+# @name createProduct
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+    "name": "Toyota Vios",
+    "price": 500000000,
+    "category": "Toyota",
+    "stock": 10
+}
+
+### Thêm sai dữ liệu - 400
+POST {{baseUrl}}/products
+Content-Type: application/json
+
+{
+    "name": "",
+    "price": -5
+}
+
+### Sửa sản phẩm - 200
+PUT {{baseUrl}}/products/1
+Content-Type: application/json
+
+{
+    "price": 15800000000,
+    "stock": 10
+}
+
+### Sửa giá sai - 400
+PUT {{baseUrl}}/products/1
+Content-Type: application/json
+
+{
+    "price": -1
+}
+
+### Cập nhật tồn kho - 200
+PATCH {{baseUrl}}/products/2/stock
+Content-Type: application/json
+
+{
+    "stock": 6
+}
+
+### Cập nhật tồn kho sai - 400
+PATCH {{baseUrl}}/products/2/stock
+Content-Type: application/json
+
+{
+    "stock": -1
+}
+
+### Danh mục - 200
+GET {{baseUrl}}/categories
+
+### Xóa xe vừa thêm - 204 (chạy POST createProduct trước)
+DELETE {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+
+### Lấy lại xe vừa xóa - 404
+GET {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+
+### Route không tồn tại - 404
+GET {{baseUrl}}/xyz
