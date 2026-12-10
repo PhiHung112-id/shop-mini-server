@@ -1,79 +1,158 @@
-@baseUrl = http://localhost:4000/api
+@api = http://localhost:4000/api
 
 ### Kiểm tra server - 200
-GET {{baseUrl}}/health
+GET {{api}}/health
 
-### Lấy tất cả sản phẩm - 200
-GET {{baseUrl}}/products
+### Danh mục - 200
+GET {{api}}/categories
 
-### Tìm kiếm theo tên và danh mục - 200
-GET {{baseUrl}}/products?keyword=911&category=Porsche
+### Phân trang (12 xe, 3 trang) - 200
+GET {{api}}/products?page=1&limit=4&sort=price_asc
 
-### Lấy một sản phẩm - 200
-GET {{baseUrl}}/products/2
+### Trang 2 - 200
+GET {{api}}/products?page=2&limit=4&sort=price_asc
 
-### Thêm sản phẩm - 201
+### Tìm kiếm và lọc hãng - 200
+GET {{api}}/products?keyword=911&categoryId=1
+
+### Chi tiết xe - 200
+GET {{api}}/products/1
+
+### Query sai - 400
+GET {{api}}/products?sort=abc&page=0
+
+### Thêm xe sai dữ liệu - 400 (errors)
+POST {{api}}/products
+Content-Type: application/json
+
+{
+    "name": "A",
+    "price": -1
+}
+
+### Sai khóa ngoại - 400
+POST {{api}}/products
+Content-Type: application/json
+
+{
+    "name": "Xe thử",
+    "price": 500000000,
+    "categoryId": 99,
+    "stock": 2
+}
+
+### Thêm xe - 201
 # @name createProduct
-POST {{baseUrl}}/products
+POST {{api}}/products
 Content-Type: application/json
 
 {
     "name": "Toyota Vios",
     "price": 500000000,
-    "category": "Toyota",
+    "categoryId": 3,
     "stock": 10
 }
 
-### Thêm sai dữ liệu - 400
-POST {{baseUrl}}/products
+### Sửa xe vừa thêm - 200
+PUT {{api}}/products/{{createProduct.response.body.$.id}}
 Content-Type: application/json
 
 {
-    "name": "",
-    "price": -5
+    "name": "Toyota Vios",
+    "price": 490000000,
+    "categoryId": 3,
+    "stock": 8
 }
 
-### Sửa sản phẩm - 200
-PUT {{baseUrl}}/products/1
+### Xóa xe vừa thêm - 204
+DELETE {{api}}/products/{{createProduct.response.body.$.id}}
+
+### Lấy lại xe đã xóa - 404
+GET {{api}}/products/{{createProduct.response.body.$.id}}
+
+### Kiểm tra tồn kho trước khi đặt - 200
+GET {{api}}/products/1
+
+### Đặt hàng thành công - 201 (tổng 32.599.000.000 đ nếu giá gốc)
+# @name createOrder
+POST {{api}}/orders
 Content-Type: application/json
 
 {
-    "price": 15800000000,
-    "stock": 10
+    "customerName": "Khach Hang Demo",
+    "phone": "0900000000",
+    "address": "Dia chi demo, TP HCM",
+    "items": [
+        { "productId": 1, "quantity": 2 },
+        { "productId": 4, "quantity": 1 }
+    ]
 }
 
-### Sửa giá sai - 400
-PUT {{baseUrl}}/products/1
+### Chi tiết đơn vừa tạo - 200
+GET {{api}}/orders/{{createOrder.response.body.$.id}}
+
+### Kiểm tra tồn kho sau khi đặt - 200 (12 -> 10)
+GET {{api}}/products/1
+
+### Đặt quá tồn kho - 409
+POST {{api}}/orders
 Content-Type: application/json
 
 {
-    "price": -1
+    "customerName": "Khach Hang Demo",
+    "phone": "0900000000",
+    "address": "Dia chi demo, TP HCM",
+    "items": [
+        { "productId": 2, "quantity": 50 }
+    ]
 }
 
-### Cập nhật tồn kho - 200
-PATCH {{baseUrl}}/products/2/stock
+### Xóa xe đã có trong đơn - 409 (chạy tạo đơn trước)
+DELETE {{api}}/products/1
+
+### BTVN 1: danh sách đơn pending - 200
+GET {{api}}/orders?status=pending
+
+### Trạng thái lọc sai - 400
+GET {{api}}/orders?status=abc
+
+### BTVN 2: xác nhận đơn - 200
+PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
 Content-Type: application/json
 
 {
-    "stock": 6
+    "status": "confirmed"
 }
 
-### Cập nhật tồn kho sai - 400
-PATCH {{baseUrl}}/products/2/stock
+### BTVN 3: hủy đơn, hoàn kho - 200
+PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
 Content-Type: application/json
 
 {
-    "stock": -1
+    "status": "cancelled"
 }
 
-### Danh mục - 200
-GET {{baseUrl}}/categories
+### Hủy lại lần hai - 200 (không hoàn kho thêm)
+PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
+Content-Type: application/json
 
-### Xóa xe vừa thêm - 204 (chạy POST createProduct trước)
-DELETE {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+{
+    "status": "cancelled"
+}
 
-### Lấy lại xe vừa xóa - 404
-GET {{baseUrl}}/products/{{createProduct.response.body.$.id}}
+### Kiểm tra tồn kho đã hoàn lại - 200 (10 -> 12)
+GET {{api}}/products/1
+
+### Danh sách đơn cancelled - 200
+GET {{api}}/orders?status=cancelled
+
+### Đổi trạng thái sai - 400
+PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
+Content-Type: application/json
+
+{
+    "status": "abc"
+}
 
 ### Route không tồn tại - 404
-GET {{baseUrl}}/xyz
+GET {{api}}/xyz
