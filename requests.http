@@ -156,3 +156,6 @@ Content-Type: application/json
 
 ### Route không tồn tại - 404
 GET {{api}}/xyz
+
+### Lab 7 - phân trang đúng 8 xe/trang
+GET {{api}}/products?page=1&limit=8&sort=newest

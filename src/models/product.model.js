@@ -12,7 +12,7 @@ const ORDER_BY = {
     price_desc: "p.price DESC, p.id ASC"
 };
 
-export async function findAll({ keyword, categoryId, sort = "newest", page = 1, limit = 12 }) {
+export async function findAll({ keyword, categoryId, minPrice, maxPrice, minStock, maxStock, sort = "newest", page = 1, limit = 12 }) {
     const where = [];
     const params = [];
 
@@ -24,6 +24,11 @@ export async function findAll({ keyword, categoryId, sort = "newest", page = 1, 
         where.push("p.category_id = ?");
         params.push(categoryId);
     }
+
+    if (minPrice !== undefined) { where.push("p.price >= ?"); params.push(minPrice); }
+    if (maxPrice !== undefined) { where.push("p.price <= ?"); params.push(maxPrice); }
+    if (minStock !== undefined) { where.push("p.stock >= ?"); params.push(minStock); }
+    if (maxStock !== undefined) { where.push("p.stock <= ?"); params.push(maxStock); }
 
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
     const offset = (page - 1) * limit;

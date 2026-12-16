@@ -21,6 +21,10 @@ export const productSchema = z.object({
 export const productQuerySchema = z.object({
     keyword: z.string().trim().optional(),
     categoryId: intId.optional(),
+    minPrice: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    maxPrice: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
+    minStock: z.coerce.number().int().min(0).optional(),
+    maxStock: z.coerce.number().int().min(0).optional(),
     sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
     page: z.coerce.number().int().min(1).max(2147483647).default(1),
     limit: z.coerce.number().int().min(1).max(50).default(12)
