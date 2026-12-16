@@ -93,6 +93,16 @@ export async function updateStatus(id, status) {
             throw new HttpError(409, "Không thể mở lại đơn hàng đã hủy");
         }
 
+        const transitions = {
+            pending: ["confirmed", "cancelled"],
+            confirmed: ["shipping", "cancelled"],
+            shipping: ["done", "cancelled"],
+            done: [], cancelled: []
+        };
+        if (status !== order.status && !transitions[order.status].includes(status)) {
+            throw new HttpError(409, "Không thể chuyển sang trạng thái này");
+        }
+
         // Chỉ hoàn kho khi chuyển sang cancelled lần đầu.
         if (status === "cancelled" && order.status !== "cancelled") {
             const [items] = await conn.query(
@@ -117,4 +127,11 @@ export async function updateStatus(id, status) {
     } finally {
         conn.release();
     }
+}
+
+export async function findByUser(userId) {
+    const [rows] = await pool.query(
+        "SELECT id, total, status, created_at AS createdAt FROM orders WHERE user_id = ? ORDER BY id DESC", [userId]
+    );
+    return rows;
 }

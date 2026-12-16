@@ -1,161 +1,152 @@
 @api = http://localhost:4000/api
-
-### Kiểm tra server - 200
+# Tài khoản admin tạo bằng script create-admin. Sửa email/mật khẩu demo bên dưới nếu khác.
+# Dùng cơ sở dữ liệu thực hành, không dùng tài khoản thật.
+### Health - 200
 GET {{api}}/health
 
-### Danh mục - 200
-GET {{api}}/categories
+### Sản phẩm công khai - 200
+GET {{api}}/products?page=1&limit=8
 
-### Phân trang (12 xe, 3 trang) - 200
-GET {{api}}/products?page=1&limit=4&sort=price_asc
+### Đăng ký khách A - 201 (lần đầu)
+# @name customerA
+POST {{api}}/auth/register
+Content-Type: application/json
 
-### Trang 2 - 200
-GET {{api}}/products?page=2&limit=4&sort=price_asc
+{"fullName":"Khach Demo A","email":"a@example.com","password":"DemoLab8123"}
 
-### Tìm kiếm và lọc hãng - 200
-GET {{api}}/products?keyword=911&categoryId=1
+### Đăng ký email trùng - 409 (sau khi tạo khách A)
+POST {{api}}/auth/register
+Content-Type: application/json
 
-### Chi tiết xe - 200
-GET {{api}}/products/1
+{"fullName":"Khach Demo A","email":"a@example.com","password":"DemoLab8123"}
 
-### Query sai - 400
-GET {{api}}/products?sort=abc&page=0
+### Mật khẩu yếu - 400
+POST {{api}}/auth/register
+Content-Type: application/json
 
-### Thêm xe sai dữ liệu - 400 (errors)
+{"fullName":"Khach Demo","email":"weak@example.com","password":"12345678"}
+
+### Đăng nhập sai - 401
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email":"a@example.com","password":"wrong"}
+
+### Đăng nhập khách A - 200
+# @name loginA
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email":"a@example.com","password":"DemoLab8123"}
+
+### /me - 200
+GET {{api}}/auth/me
+Authorization: Bearer {{loginA.response.body.$.token}}
+
+### Đăng ký khách B - 201 (lần đầu)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{"fullName":"Khach Demo B","email":"b@example.com","password":"DemoLab8123"}
+
+### Đăng nhập khách B - 200
+# @name loginB
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email":"b@example.com","password":"DemoLab8123"}
+
+### Không token - 401
 POST {{api}}/products
 Content-Type: application/json
 
-{
-    "name": "A",
-    "price": -1
-}
+{"name":"Toyota Vios demo","price":500000000,"stock":10,"categoryId":3}
 
-### Sai khóa ngoại - 400
+### Customer thêm xe - 403
 POST {{api}}/products
+Authorization: Bearer {{loginA.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "name": "Xe thử",
-    "price": 500000000,
-    "categoryId": 99,
-    "stock": 2
-}
+{"name":"Toyota Vios demo","price":500000000,"stock":10,"categoryId":3}
 
-### Thêm xe - 201
+### Đăng nhập admin - 200
+# @name loginAdmin
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{"email":"admin@shopmini.vn","password":"AdminLab8123"}
+
+### Admin thêm xe - 201
 # @name createProduct
 POST {{api}}/products
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "name": "Toyota Vios",
-    "price": 500000000,
-    "categoryId": 3,
-    "stock": 10
-}
+{"name":"Toyota Vios demo","price":500000000,"stock":10,"categoryId":3}
 
-### Sửa xe vừa thêm - 200
+### Admin sửa xe - 200
 PUT {{api}}/products/{{createProduct.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "name": "Toyota Vios",
-    "price": 490000000,
-    "categoryId": 3,
-    "stock": 8
-}
+{"name":"Toyota Vios demo","price":490000000,"stock":10,"categoryId":3}
 
-### Xóa xe vừa thêm - 204
+### Admin xóa xe thử - 204
 DELETE {{api}}/products/{{createProduct.response.body.$.id}}
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
-### Lấy lại xe đã xóa - 404
-GET {{api}}/products/{{createProduct.response.body.$.id}}
-
-### Kiểm tra tồn kho trước khi đặt - 200
-GET {{api}}/products/1
-
-### Đặt hàng thành công - 201 (tổng 32.599.000.000 đ nếu giá gốc)
+### Đặt hàng của A - 201 (chọn xe còn hàng)
 # @name createOrder
 POST {{api}}/orders
+Authorization: Bearer {{loginA.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "customerName": "Khach Hang Demo",
-    "phone": "0900000000",
-    "address": "Dia chi demo, TP HCM",
-    "items": [
-        { "productId": 1, "quantity": 2 },
-        { "productId": 4, "quantity": 1 }
-    ]
-}
+{"customerName":"Khach Demo A","phone":"0900000000","address":"Dia chi demo","items":[{"productId":1,"quantity":1}]}
 
-### Chi tiết đơn vừa tạo - 200
+### A xem đơn của mình - 200
+GET {{api}}/orders/my
+Authorization: Bearer {{loginA.response.body.$.token}}
+
+### B xem đơn của A - 404
 GET {{api}}/orders/{{createOrder.response.body.$.id}}
+Authorization: Bearer {{loginB.response.body.$.token}}
 
-### Kiểm tra tồn kho sau khi đặt - 200 (12 -> 10)
-GET {{api}}/products/1
+### BTVN: khách truy cập toàn bộ đơn - 403
+GET {{api}}/orders
+Authorization: Bearer {{loginA.response.body.$.token}}
 
-### Đặt quá tồn kho - 409
-POST {{api}}/orders
-Content-Type: application/json
-
-{
-    "customerName": "Khach Hang Demo",
-    "phone": "0900000000",
-    "address": "Dia chi demo, TP HCM",
-    "items": [
-        { "productId": 2, "quantity": 50 }
-    ]
-}
-
-### Xóa xe đã có trong đơn - 409 (chạy tạo đơn trước)
-DELETE {{api}}/products/1
-
-### BTVN 1: danh sách đơn pending - 200
+### BTVN: admin lấy tất cả đơn - 200
 GET {{api}}/orders?status=pending
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
-### Trạng thái lọc sai - 400
-GET {{api}}/orders?status=abc
-
-### BTVN 2: xác nhận đơn - 200
+### BTVN: admin xác nhận đơn - 200
 PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "status": "confirmed"
-}
+{"status":"confirmed"}
 
-### BTVN 3: hủy đơn, hoàn kho - 200
+### BTVN: admin hủy đơn, hoàn kho - 200
 PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "status": "cancelled"
-}
+{"status":"cancelled"}
 
-### Hủy lại lần hai - 200 (không hoàn kho thêm)
-PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
-Content-Type: application/json
-
-{
-    "status": "cancelled"
-}
-
-### Kiểm tra tồn kho đã hoàn lại - 200 (10 -> 12)
+### BTVN: kiểm tra hoàn kho
 GET {{api}}/products/1
 
-### Danh sách đơn cancelled - 200
-GET {{api}}/orders?status=cancelled
-
-### Đổi trạng thái sai - 400
-PATCH {{api}}/orders/{{createOrder.response.body.$.id}}/status
+### BTVN: đổi mật khẩu khách B - 200 (chạy sau các test khác)
+PUT {{api}}/auth/password
+Authorization: Bearer {{loginB.response.body.$.token}}
 Content-Type: application/json
 
-{
-    "status": "abc"
-}
+{"oldPassword":"DemoLab8123","newPassword":"DemoLab8New123"}
 
-### Route không tồn tại - 404
-GET {{api}}/xyz
+### DELETE xe có đơn hàng - 409 (sau khi tạo đơn)
+DELETE {{api}}/products/1
+Authorization: Bearer {{loginAdmin.response.body.$.token}}
 
-### Lab 7 - phân trang đúng 8 xe/trang
-GET {{api}}/products?page=1&limit=8&sort=newest
+### Token sai/hết hạn - 401
+GET {{api}}/auth/me
+Authorization: Bearer invalid-demo-token
